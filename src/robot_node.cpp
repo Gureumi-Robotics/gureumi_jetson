@@ -13,8 +13,6 @@
 class RobotNode : public rclcpp::Node {
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr motor_command_pub_;
 
-    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr esp32_status_sub_;
-    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr motor_status_sub_;
     boost::asio::io_context context_;
     boost::beast::websocket::stream<boost::asio::ip::tcp::socket> ws_{context_};
 
@@ -72,7 +70,7 @@ class RobotNode : public rclcpp::Node {
         ws_.text(true);
     }
 
-    void send_status(const std::string) {
+    void send_status() {
         // 이미 전송 중이면 이번 값은 버린다. 따로 쌓아두지 않는다.
         if (sending_) {
             return;
@@ -82,8 +80,6 @@ class RobotNode : public rclcpp::Node {
             RCLCPP_WARN(get_logger(), "server is not connected");
             return;
         }
-
-        // nlohmann::json status = nlohmann::json::parse(esp32_status);
 
         nlohmann::json status = {{"jetson_status", 1}};
         auto message = std::make_shared<std::string>(status.dump());
@@ -122,25 +118,8 @@ public:
         status_timer_ = create_wall_timer(
             std::chrono::seconds(1),
             [this]() {
-                send_status("");
+                send_status();
             });
-        motor_status_sub_ = create_subscription<std_msgs::msg::String>(
-            "/motor/status",
-            10,
-            [this](std_msgs::msg::String::ConstSharedPtr msg) {
-                RCLCPP_INFO(
-                    get_logger(), "motor status: %s", msg->data.c_str()
-                );
-            }
-        );
-        // esp32 구독자
-        // esp32_status_sub_ = create_subscription<std_msgs::msg::String>(
-        //     "/esp32/status",
-        //     10,
-        //     [this](std_msgs::msg::String::ConstSharedPtr msg) {
-        //         RCLCPP_INFO(get_logger(), "esp32_status: %s", msg->data.c_str());
-        //         send_status(msg->data);
-        //     });
     }
 };
 
