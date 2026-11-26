@@ -7,7 +7,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(std_msgs REQUIRED)
 find_package(Boost REQUIRED COMPONENTS system)
 
 # 설치된 JSON 라이브러리를 찾고, 없으면 공식 배포본을 내려받는다.
@@ -24,7 +23,7 @@ if(NOT nlohmann_json_FOUND)
 endif()
 
 add_executable(robot_node src/robot_node.cpp)
-ament_target_dependencies(robot_node rclcpp std_msgs)
+ament_target_dependencies(robot_node rclcpp)
 target_compile_options(robot_node PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(robot_node Boost::system nlohmann_json::nlohmann_json)
 

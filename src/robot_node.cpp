@@ -1,6 +1,5 @@
 #include <memory>
 #include <string>
-#include <std_msgs/msg/string.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <boost/asio/connect.hpp>
 #include <boost/asio/ip/tcp.hpp>
@@ -9,11 +8,16 @@
 #include <boost/beast/core/flat_buffer.hpp>
 #include <chrono>
 #include <nlohmann/json.hpp>
+#include <boost/asio/serial_port.hpp>
+#include <boost/asio/write.hpp>
+#include <boost/asio/read_until.hpp>
+#include <boost/asio/streambuf.hpp>
+#include <istream>
 
 class RobotNode : public rclcpp::Node {
-    rclcpp::Publisher<std_msgs::msg::String>::SharedPtr motor_command_pub_;
-
     boost::asio::io_context context_;
+    boost::asio::serial_port uart_{context_};
+    boost::asio::streambuf uart_receive_buffer_;
     boost::beast::websocket::stream<boost::asio::ip::tcp::socket> ws_{context_};
 
     boost::beast::flat_buffer receive_buffer_;
@@ -21,10 +25,23 @@ class RobotNode : public rclcpp::Node {
     rclcpp::TimerBase::SharedPtr network_timer_;
     rclcpp::TimerBase::SharedPtr status_timer_;
 
-    void send_motor_command(const std::string &command) {
-        std_msgs::msg::String message;
-        message.data = command;
-        motor_command_pub_->publish(message);
+    void read_uart() {
+        boost::asio::async_read_until(
+            uart_, uart_receive_buffer_, '\n',
+            [this](boost::system::error_code ec, std::size_t) {
+                if (ec) {
+                    RCLCPP_WARN(
+                        get_logger(), "UART receive failed: %s",
+                        ec.message().c_str());
+                    return;
+                }
+                std::istream input(&uart_receive_buffer_);
+                std::string line;
+                std::getline(input, line);
+                RCLCPP_INFO(
+                    get_logger(), "STM32 echo %s", line.c_str());
+                read_uart();
+            });
     }
 
     void read_server() {
@@ -37,36 +54,33 @@ class RobotNode : public rclcpp::Node {
                         ec.message().c_str());
                     return;
                 }
-                const auto message = boost::beast::buffers_to_string(receive_buffer_.data());
+                const auto message =
+                        boost::beast::buffers_to_string(receive_buffer_.data());
                 const auto data = nlohmann::json::parse(message, nullptr, false);
 
                 if (data.is_object() &&
-                    data.contains("type") &&
-                    data["type"] == "motor_command" &&
+                    data.value("type", nlohmann::json{}) == "motor_command" &&
                     data.contains("command") &&
                     data["command"].is_string()) {
                     const auto command = data["command"].get<std::string>();
-
-                    if (command == "forward" || command == "stop" ||
-                        command == "backward" || command == "left" ||
-                        command == "right") {
-                        send_motor_command(command);
-                    }
+                    const std::string uartMessage =
+                            "motor_command," + command + "\n";
+                    boost::asio::write(uart_, boost::asio::buffer(uartMessage));
+                    RCLCPP_INFO(
+                        get_logger(), "motor command: %s", command.c_str());
                 }
-                RCLCPP_INFO(
-                    get_logger(), "server message: %s", message.c_str());
                 receive_buffer_.consume(receive_buffer_.size());
                 read_server();
             });
     }
 
-
     void connect_server() {
         boost::asio::ip::tcp::resolver resolver(context_);
-        auto addresses = resolver.resolve("43.201.10.151", "80");
-
+        // auto addresses = resolver.resolve("43.201.10.151", "80");
+        auto addresses = resolver.resolve("127.0.0.1", "8000");
         boost::asio::connect(ws_.next_layer(), addresses);
-        ws_.handshake("43.201.10.151:80", "/ws/robot");
+        // ws_.handshake("43.201.10.151:80", "/ws/robot");
+        ws_.handshake("127.0.0.1:8000", "/ws/robot?robot_id=1");
         ws_.text(true);
     }
 
@@ -102,12 +116,26 @@ class RobotNode : public rclcpp::Node {
 
 public:
     RobotNode() : Node("robot_node") {
-        motor_command_pub_ = create_publisher<std_msgs::msg::String>(
-            "/robot/motor_command", 10
-        );
+        uart_.open("/dev/ttyACM0");
 
+        uart_.set_option(
+            boost::asio::serial_port_base::baud_rate(115200));
+        uart_.set_option(
+            boost::asio::serial_port_base::character_size(8));
+        uart_.set_option(
+            boost::asio::serial_port_base::parity(
+                boost::asio::serial_port_base::parity::none));
+        uart_.set_option(
+            boost::asio::serial_port_base::stop_bits(
+                boost::asio::serial_port_base::stop_bits::one));
+        uart_.set_option(
+            boost::asio::serial_port_base::flow_control(
+                boost::asio::serial_port_base::flow_control::none));
+
+        read_uart();
         connect_server();
         read_server();
+
 
         network_timer_ = create_wall_timer(
             std::chrono::milliseconds(10),
