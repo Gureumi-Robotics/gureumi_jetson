@@ -22,7 +22,13 @@ if(NOT nlohmann_json_FOUND)
   FetchContent_MakeAvailable(nlohmann_json)
 endif()
 
-add_executable(robot_node src/robot_node.cpp)
+add_executable(robot_node src/robot_node.cpp
+        src/stm32_connection.cpp
+        include/stm32_connection.h
+        src/main.cpp
+        src/server_connection.cpp
+        include/server_connection.h
+        include/robot_node.h)
 ament_target_dependencies(robot_node rclcpp)
 target_compile_options(robot_node PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(robot_node Boost::system nlohmann_json::nlohmann_json)
