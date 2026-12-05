@@ -2,8 +2,8 @@
 // Created by jinsung on 11/29/26.
 //
 
-#ifndef DELIVERY_ROBOT_SERVER_CONNECTION_H
-#define DELIVERY_ROBOT_SERVER_CONNECTION_H
+#ifndef GUREUMI_JETSON_WEBSOCKET_CLIENT_H
+#define GUREUMI_JETSON_WEBSOCKET_CLIENT_H
 
 #pragma once
 
@@ -20,11 +20,11 @@ enum class ServerMessageType {
     MotorCommand,
 };
 
-class server_connection {
+class websocket_client {
 public:
-    explicit server_connection(boost::asio::io_context &context);
+    explicit websocket_client(boost::asio::io_context &context);
 
-    void open();
+    void open(const std::string &host, const std::string &port, const std::string&robot_id);
 
     using MessageHandler =
     std::function<void(ServerMessageType type, const nlohmann::json &json)>;
@@ -42,4 +42,4 @@ private:
 };
 
 
-#endif //DELIVERY_ROBOT_SERVER_CONNECTION_H
+#endif //GUREUMI_JETSON_WEBSOCKET_CLIENT_H

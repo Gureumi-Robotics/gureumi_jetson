@@ -4,8 +4,8 @@
 
 #pragma once
 
-#ifndef DELIVERY_ROBOT_STM32_CONNECTION_H
-#define DELIVERY_ROBOT_STM32_CONNECTION_H
+#ifndef GUREUMI_JETSON_STM32_CONNECTION_H
+#define GUREUMI_JETSON_STM32_CONNECTION_H
 
 #include <boost/asio/serial_port.hpp>
 #include <boost/asio/streambuf.hpp>
@@ -25,4 +25,4 @@ private:
 };
 
 
-#endif //DELIVERY_ROBOT_STM32_CONNECTION_H
+#endif //GUREUMI_JETSON_STM32_CONNECTION_H

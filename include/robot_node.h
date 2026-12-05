@@ -6,13 +6,13 @@
 
 #include <rclcpp/rclcpp.hpp>
 
-class server_connection;
+class websocket_client;
 
 class RobotNode : public rclcpp::Node {
 public:
-    explicit RobotNode(server_connection &server);
+    explicit RobotNode(websocket_client &server);
 
 private:
-    server_connection &server_;
+    websocket_client &server_;
     rclcpp::TimerBase::SharedPtr status_timer_;
 };

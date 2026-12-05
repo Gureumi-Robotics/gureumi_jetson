@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(delivery_robot LANGUAGES CXX)
+project(gureumi_jetson LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,6 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(Boost REQUIRED COMPONENTS system)
 
 # 설치된 JSON 라이브러리를 찾고, 없으면 공식 배포본을 내려받는다.
@@ -26,10 +27,18 @@ add_executable(robot_node src/robot_node.cpp
         src/stm32_connection.cpp
         include/stm32_connection.h
         src/main.cpp
-        src/server_connection.cpp
-        include/server_connection.h
-        include/robot_node.h)
-ament_target_dependencies(robot_node rclcpp)
+        src/websocket/websocket_client.cpp
+        include/websocket/websocket_client.h
+        include/robot_node.h
+        src/robot_topics/robot_subscription.cpp
+        include/robot_topics/robot_subscription.h
+        src/robot_topics/robot_publisher.cpp
+        include/robot_topics/robot_publisher.h
+        src/utils/encoder_math.cpp
+        include/utils/encoder_math.h
+        src/http/http_client.cpp
+        include/http/http_client.h)
+ament_target_dependencies(robot_node rclcpp sensor_msgs)
 target_compile_options(robot_node PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(robot_node Boost::system nlohmann_json::nlohmann_json)
 

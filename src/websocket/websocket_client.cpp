@@ -2,7 +2,7 @@
 // Created by jinsung on 11/29/26.
 //
 
-#include "../include/server_connection.h"
+#include "../../include/websocket/websocket_client.h"
 
 #include <boost/asio/connect.hpp>
 #include <boost/beast/core/buffers_to_string.hpp>
@@ -11,21 +11,21 @@
 #include <rclcpp/logger.hpp>
 #include <nlohmann/json.hpp>
 
-server_connection::server_connection(boost::asio::io_context &context)
+websocket_client::websocket_client(boost::asio::io_context &context)
     : context_(context), ws_(context) {
 }
 
-void server_connection::open() {
+void websocket_client::open(
+    const std::string &host, const std::string &port, const std::string &robot_id
+) {
     boost::asio::ip::tcp::resolver resolver(context_);
-    // auto addresses = resolver.resolve("43.201.10.151", "80");
-    auto addresses = resolver.resolve("127.0.0.1", "8000");
+    auto addresses = resolver.resolve(host, port);
     boost::asio::connect(ws_.next_layer(), addresses);
-    // ws_.handshake("43.201.10.151:80", "/ws/robot");
-    ws_.handshake("127.0.0.1:8000", "/ws/robot?robot_id=1");
+    ws_.handshake(host + ":" + port, "/ws/robot?robot_id=" + robot_id);
     ws_.text(true);
 }
 
-void server_connection::read_server_data(
+void websocket_client::read_server_data(
     MessageHandler on_message
 ) {
     ws_.async_read(
@@ -33,7 +33,7 @@ void server_connection::read_server_data(
         [this, on_message](boost::system::error_code ec, std::size_t) {
             if (ec) {
                 RCLCPP_WARN(
-                    rclcpp::get_logger("server_connection"),
+                    rclcpp::get_logger("websocket_client"),
                     "server receive failed: %s",
                     ec.message().c_str()
                 );
@@ -47,6 +47,9 @@ void server_connection::read_server_data(
                 const auto receivedType = data.value("type", nlohmann::json{});
                 if (receivedType == "motor_command") {
                     currentType_ = ServerMessageType::MotorCommand;
+
+                    RCLCPP_INFO(
+                        rclcpp::get_logger("websocket_client"), "서버 수신 %s", message.c_str());
                 }
             }
             on_message(currentType_, data);
@@ -55,14 +58,14 @@ void server_connection::read_server_data(
         });
 }
 
-void server_connection::send_status() {
+void websocket_client::send_status() {
     boost::asio::post(context_, [this]() {
         if (status_sending_) {
             return;
         }
 
         if (!ws_.is_open()) {
-            RCLCPP_WARN(rclcpp::get_logger("server_connection"),
+            RCLCPP_WARN(rclcpp::get_logger("websocket_client"),
                         "server is not connected");
             return;
         }
@@ -75,7 +78,7 @@ void server_connection::send_status() {
             [this](boost::system::error_code ec, std::size_t) {
                 status_sending_ = false;
                 if (ec) {
-                    RCLCPP_WARN(rclcpp::get_logger("server_connection"),
+                    RCLCPP_WARN(rclcpp::get_logger("websocket_client"),
                                 "server send failed: %s", ec.message().c_str());
                 }
             });
