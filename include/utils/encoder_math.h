@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <string>
 #include "../http/http_client.h"
+#include "../shared_status.h"
 
 struct EncoderSample {
     std::uint16_t left_encoder;
@@ -14,7 +15,22 @@ struct EncoderSample {
     std::uint32_t ms;
 };
 
-EncoderSample calculate_wheel_motion(const std::string &line, const RobotSettings &settings);
+class encoder_math {
+public:
+    void parse_encoder_line(const std::string &line);
 
+    EncoderSample calculate_wheel_motion(
+        const std::string &line,
+        http_client &settings,
+        shared_status &status
+    );
+
+private:
+    std::uint16_t left_encoder_ = 0;
+    std::uint16_t right_encoder_ = 0;
+    std::uint32_t ms_ = 0;
+    // 데이터 받았는지 확인
+    bool has_previous_sample_ = false;
+};
 
 #endif //GUREUMI_JETSON_ENCODER_MATH_H

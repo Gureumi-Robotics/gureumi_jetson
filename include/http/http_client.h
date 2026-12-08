@@ -17,12 +17,17 @@ class http_client {
 public:
     http_client(const std::string &host, const std::string &port, const std::string &robot_id);
 
-    RobotSettings get_settings();
+    void fetch_robot_settings();
+    RobotSettings getRobotSettings() const;
 
 private:
     std::string host_;
     std::string port_;
     std::string robot_id_;
+    double wheel_radius_cm_;
+    double left_encoder_per_revolution_;
+    double right_encoder_per_revolution_;
+
 };
 
 

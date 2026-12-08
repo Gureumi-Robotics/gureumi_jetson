@@ -39,6 +39,7 @@ add_executable(robot_node src/robot_node.cpp
         src/http/http_client.cpp
         include/http/http_client.h
         include/shared_status.h
+        src/shared_status.cpp
 )
 ament_target_dependencies(robot_node rclcpp sensor_msgs)
 target_compile_options(robot_node PRIVATE -Wall -Wextra -Wpedantic)

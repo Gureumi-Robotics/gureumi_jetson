@@ -5,6 +5,7 @@
 #include <istream>
 #include "../include/stm32_connection.h"
 #include <boost/asio/write.hpp>
+#include <rclcpp/logging.hpp>
 
 stm32_connection::stm32_connection(boost::asio::io_context &context) : uart_(context) {
 }
@@ -31,7 +32,15 @@ void stm32_connection::open() {
 
 void stm32_connection::send_command_to_stm32(const std::string &command) {
     const std::string line = command + "\n";
-    boost::asio::write(uart_, boost::asio::buffer(line));
+    try {
+        boost::asio::write(uart_, boost::asio::buffer(line));
+    } catch (const boost::system::system_error &e) {
+        RCLCPP_WARN(
+            rclcpp::get_logger("stm32_connection"),
+            "STM32 명령 송신 실패: %s",
+            e.what()
+        );
+    }
 }
 
 void stm32_connection::receive_from_stm32(std::function<void(const std::string &)> on_receive) {

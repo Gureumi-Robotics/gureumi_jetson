@@ -16,8 +16,8 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "../robot_node.h"
+#include "../shared_status.h"
 
-struct SharedStatus;
 
 enum class ServerMessageType {
     Unknown,
@@ -27,7 +27,7 @@ enum class ServerMessageType {
 
 class websocket_client {
 public:
-    explicit websocket_client(boost::asio::io_context &context, SharedStatus &status);
+    explicit websocket_client(boost::asio::io_context &context, shared_status &status);
 
     void open(const std::string &host, const std::string &port, const std::string &robot_id);
 
@@ -41,7 +41,7 @@ private:
     void send_status();
 
     boost::asio::io_context &context_;
-    SharedStatus &status_;
+    shared_status &status_;
     boost::beast::websocket::stream<boost::asio::ip::tcp::socket> ws_;
 
     boost::asio::steady_timer status_timer_{context_};

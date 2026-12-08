@@ -14,7 +14,7 @@
 
 #include "../../include/shared_status.h"
 
-websocket_client::websocket_client(boost::asio::io_context &context, SharedStatus &status)
+websocket_client::websocket_client(boost::asio::io_context &context, shared_status &status)
     : context_(context), status_(status), ws_(context) {
 }
 
@@ -32,10 +32,14 @@ void websocket_client::open(
 void websocket_client::schedule_status_send() {
     status_timer_.expires_after(std::chrono::seconds(1));
     status_timer_.async_wait([this](const boost::system::error_code &ec) {
-        if (ec || !ws_.is_open()) {
+        if (ec) {
             return;
         }
-        send_status();
+        // stm32 하트비트 5초이상 끊겼는지
+        status_.check_stm32_timeout();
+        if (ws_.is_open()) {
+            send_status();
+        }
         schedule_status_send();
     });
 }
@@ -68,8 +72,8 @@ void websocket_client::read_server_data(
                 }
                 if (receivedType == "mode_command") {
                     const auto mode = data.value("mode", nlohmann::json{});
-                    if ((mode == "manual" || mode == "auto") && status_.mode != mode) {
-                        status_.mode = mode;
+                    if ((mode == "manual" || mode == "auto") && status_.get_mode() != mode) {
+                        status_.set_mode(mode);
                         currentType_ = ServerMessageType::ModeCommand;
                     }
                     RCLCPP_INFO(rclcpp::get_logger("websocket_client"), "서버 수신 %s", message.c_str());
@@ -92,10 +96,14 @@ void websocket_client::send_status() {
                         "server is not connected");
             return;
         }
-
+        const SharedStatus sharedDTO = status_.to_dto();
         status_message_ = nlohmann::json{
-            {"jetson_status", status_.jetson_status},
-            {"mode", status_.mode}
+            {"jetson_status", sharedDTO.jetson_status},
+            {"stm32_status", sharedDTO.stm32_status},
+            {"mode", sharedDTO.mode},
+            {"total_distance_m", sharedDTO.total_distance_m},
+            {"left_speed_m_s", sharedDTO.left_speed_m_s},
+            {"right_speed_m_s", sharedDTO.right_speed_m_s}
         }.dump();
 
         status_sending_ = true;

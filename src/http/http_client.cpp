@@ -25,7 +25,7 @@ http_client::http_client(const std::string &host, const std::string &port, const
     robot_id_ = robot_id;
 }
 
-RobotSettings http_client::get_settings() {
+void http_client::fetch_robot_settings() {
     boost::asio::io_context context;
     tcp::resolver resolver(context);
     tcp::socket socket(context);
@@ -44,9 +44,13 @@ RobotSettings http_client::get_settings() {
     }
     // 응답 본문 JSON,
     const auto json = nlohmann::json::parse(res.body());
-    RobotSettings settings{};
-    settings.wheel_radius_cm = json.at("wheel_radius_cm").get<double>();
-    settings.left_encoder_per_revolution = json.at("left_encoder_per_revolution").get<double>();
-    settings.right_encoder_per_revolution = json.at("right_encoder_per_revolution").get<double>();
-    return settings;
+    wheel_radius_cm_ = json.at("wheel_radius_cm").get<double>();
+    left_encoder_per_revolution_ = json.at("left_encoder_per_revolution").get<double>();
+    right_encoder_per_revolution_ = json.at("right_encoder_per_revolution").get<double>();
+}
+
+RobotSettings http_client::getRobotSettings() const {
+    return RobotSettings{
+        wheel_radius_cm_, left_encoder_per_revolution_, right_encoder_per_revolution_
+    };
 }

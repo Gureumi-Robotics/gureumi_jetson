@@ -64,11 +64,13 @@ int main(int argc, char **argv) {
     if (load_server_config(host, port, robot_id) != 0) {
         return 1;
     }
+
     http_client client(host, port, robot_id);
-    const RobotSettings settings = client.get_settings();
+    client.fetch_robot_settings();
 
     boost::asio::io_context context;
-    SharedStatus state{};
+    shared_status state{};
+    encoder_math encoder_math{};
     stm32_connection stm32(context);
     websocket_client server(context, state);
 
@@ -80,14 +82,21 @@ int main(int argc, char **argv) {
 
     // stm32 수신
     stm32.receive_from_stm32(
-        [node, settings](const std::string &line) {
-            // 한 줄을 다 받으면 그 내용을 Jetson 로그에 출력한다.
-            RCLCPP_INFO(node->get_logger(),
-                        "STM32 echo %s | 서버 설정 반지름=%.2fcm, 한 바퀴당 카운트 왼쪽=%.2f 오른쪽=%.2f",
-                        line.c_str(), settings.wheel_radius_cm,
-                        settings.left_encoder_per_revolution, settings.right_encoder_per_revolution);
+        [node, &client, &state, &encoder_math](const std::string &line) {
+            // RCLCPP_INFO(node->get_logger(),
+            //             "STM32 echo %s | 서버 설정 반지름=%.2fcm, 한 바퀴당 카운트 왼쪽=%.2f 오른쪽=%.2f",
+            //             line.c_str(), settings.wheel_radius_cm,
+            //             settings.left_encoder_per_revolution, settings.right_encoder_per_revolution);
 
-            calculate_wheel_motion(line, settings);
+            if (line == "stm32_heartbeat") {
+                state.record_stm32_heartbeat();
+                return;
+            }
+            try {
+                encoder_math.calculate_wheel_motion(line, client, state);
+            } catch (const std::exception &e) {
+                RCLCPP_WARN(node->get_logger(), "엔코더 한 줄 건너뜀: %s", e.what());
+            }
         }
     );
 
