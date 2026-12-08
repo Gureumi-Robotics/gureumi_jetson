@@ -10,9 +10,12 @@
 #include "nlohmann/json_fwd.hpp"
 #include <rclcpp/logger.hpp>
 #include <nlohmann/json.hpp>
+#include <chrono>
 
-websocket_client::websocket_client(boost::asio::io_context &context)
-    : context_(context), ws_(context) {
+#include "../../include/shared_status.h"
+
+websocket_client::websocket_client(boost::asio::io_context &context, SharedStatus &status)
+    : context_(context), status_(status), ws_(context) {
 }
 
 void websocket_client::open(
@@ -23,6 +26,18 @@ void websocket_client::open(
     boost::asio::connect(ws_.next_layer(), addresses);
     ws_.handshake(host + ":" + port, "/ws/robot?robot_id=" + robot_id);
     ws_.text(true);
+    schedule_status_send();
+}
+
+void websocket_client::schedule_status_send() {
+    status_timer_.expires_after(std::chrono::seconds(1));
+    status_timer_.async_wait([this](const boost::system::error_code &ec) {
+        if (ec || !ws_.is_open()) {
+            return;
+        }
+        send_status();
+        schedule_status_send();
+    });
 }
 
 void websocket_client::read_server_data(
@@ -43,13 +58,21 @@ void websocket_client::read_server_data(
                     boost::beast::buffers_to_string(receive_buffer_.data());
             const auto data = nlohmann::json::parse(message, nullptr, false);
             currentType_ = ServerMessageType::Unknown;
+
             if (data.is_object()) {
                 const auto receivedType = data.value("type", nlohmann::json{});
                 if (receivedType == "motor_command") {
                     currentType_ = ServerMessageType::MotorCommand;
 
-                    RCLCPP_INFO(
-                        rclcpp::get_logger("websocket_client"), "서버 수신 %s", message.c_str());
+                    RCLCPP_INFO(rclcpp::get_logger("websocket_client"), "서버 수신 %s", message.c_str());
+                }
+                if (receivedType == "mode_command") {
+                    const auto mode = data.value("mode", nlohmann::json{});
+                    if ((mode == "manual" || mode == "auto") && status_.mode != mode) {
+                        status_.mode = mode;
+                        currentType_ = ServerMessageType::ModeCommand;
+                    }
+                    RCLCPP_INFO(rclcpp::get_logger("websocket_client"), "서버 수신 %s", message.c_str());
                 }
             }
             on_message(currentType_, data);
@@ -70,11 +93,15 @@ void websocket_client::send_status() {
             return;
         }
 
-        static const std::string message = R"({"jetson_status":1})";
+        status_message_ = nlohmann::json{
+            {"jetson_status", status_.jetson_status},
+            {"mode", status_.mode}
+        }.dump();
+
         status_sending_ = true;
 
         ws_.async_write(
-            boost::asio::buffer(message),
+            boost::asio::buffer(status_message_),
             [this](boost::system::error_code ec, std::size_t) {
                 status_sending_ = false;
                 if (ec) {

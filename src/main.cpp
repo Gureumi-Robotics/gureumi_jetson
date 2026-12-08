@@ -17,6 +17,7 @@
 
 #include "../include/utils/encoder_math.h"
 #include "nlohmann/json.hpp"
+#include "../include/shared_status.h"
 
 void handle_server_message(
     ServerMessageType type,
@@ -27,6 +28,11 @@ void handle_server_message(
         if (data.contains("command") && data["command"].is_string()) {
             const auto command = data["command"].get<std::string>();
             stm32.send_command_to_stm32("motor_command," + command);
+        }
+    } else if (type == ServerMessageType::ModeCommand) {
+        if (data.contains("mode") && data["mode"].is_string()) {
+            const auto mode = data["mode"].get<std::string>();
+            stm32.send_command_to_stm32("mode_command," + mode);
         }
     }
 }
@@ -62,12 +68,13 @@ int main(int argc, char **argv) {
     const RobotSettings settings = client.get_settings();
 
     boost::asio::io_context context;
+    SharedStatus state{};
     stm32_connection stm32(context);
-    websocket_client server(context);
+    websocket_client server(context, state);
 
     stm32.open();
     server.open(host, port, robot_id);
-    auto node = std::make_shared<RobotNode>(server);
+    auto node = std::make_shared<RobotNode>();
     // sub 구독
     robot_subscription subscription{*node};
 

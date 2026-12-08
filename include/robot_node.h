@@ -10,9 +10,6 @@ class websocket_client;
 
 class RobotNode : public rclcpp::Node {
 public:
-    explicit RobotNode(websocket_client &server);
+    explicit RobotNode();
 
-private:
-    websocket_client &server_;
-    rclcpp::TimerBase::SharedPtr status_timer_;
 };

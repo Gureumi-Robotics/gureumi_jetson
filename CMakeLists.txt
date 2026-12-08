@@ -37,7 +37,9 @@ add_executable(robot_node src/robot_node.cpp
         src/utils/encoder_math.cpp
         include/utils/encoder_math.h
         src/http/http_client.cpp
-        include/http/http_client.h)
+        include/http/http_client.h
+        include/shared_status.h
+)
 ament_target_dependencies(robot_node rclcpp sensor_msgs)
 target_compile_options(robot_node PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(robot_node Boost::system nlohmann_json::nlohmann_json)
