@@ -1,0 +1,36 @@
+ekf_filter_node:
+  ros__parameters:
+    # 실체 컴퓨터 시각 사용
+    use_sim_time: false
+    # 위치 추청 결과 초당 30번 발행
+    frequency: 30.0
+    # 바닥 위에서 움직이는 2차원 로봇으로 계산
+    two_d_mode: true
+    # 출발점 기준 좌표와 로봇 차체 좌표
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+    # odom과 base_link 사이의 위치와 방향을 TF로 발행
+    publish_tf: true
+    # 우리가 발행한 속토 토픽 구독
+    twist0: /wheel/velocity
+
+    ## 위치 X, Y, Z
+    #    # 회전각 roll, pitch, yaw
+    #    # 이동 속도 X, Y, Z
+    #    # 회전 속도 roll, pitch, yaw
+    #    # 가속도 X, Y, Z
+    #    # 지금은 X 방향 이동 속도만 사용한다.
+    twist0_config: [ false, false, false,
+                     false, false, false,
+                     true,  false, false,
+                     false, false, false,
+                     false, false, false ]
+    #카메라 IMU 토픽 구독
+    imu0: /imu/corrected
+    # IMU 측정값 중 Y축 회전 속도만 사용
+    imu0_config: [ false, false, false,  # 위치
+                   false, false, false,  # 각도
+                   false, false, false,  # 이동 속도
+                   false, true,  false,  # 회전 속도 X, Y, Z
+                   false, false, false ]  # 가속도

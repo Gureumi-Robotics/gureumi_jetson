@@ -4,6 +4,7 @@
 
 #ifndef GUREUMI_JETSON_ROBOT_STATUS_H
 #define GUREUMI_JETSON_ROBOT_STATUS_H
+#include <atomic>
 #include <chrono>
 #include <string>
 
@@ -34,6 +35,8 @@ public:
     void record_stm32_heartbeat();
 
     void check_stm32_timeout();
+
+    std::atomic<bool> is_moving_ = false;
 
 private:
     // 추가 코드: 로봇의 현재 상태와 초기값

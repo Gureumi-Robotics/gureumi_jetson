@@ -7,13 +7,21 @@
 
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/laser_scan.hpp>
+#include <sensor_msgs/msg/imu.hpp>
+#include <atomic>
+#include "robot_publisher.h"
 
 class robot_subscription {
 public:
-    explicit robot_subscription(rclcpp::Node &node);
+    explicit robot_subscription(
+        rclcpp::Node &node,
+        const robot_publisher &publisher,
+        const std::atomic<bool> &is_moving
+    );
 
 private:
     rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_subscription_;
+    rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_subscription_;
 };
 
 

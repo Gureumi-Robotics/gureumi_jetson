@@ -43,6 +43,7 @@ void shared_status::set_total_distance_m(double distance) {
 void shared_status::set_wheel_speeds(double left_speed, double right_speed) {
     left_speed_m_s_ = left_speed;
     right_speed_m_s_ = right_speed;
+    is_moving_ = (left_speed != 0.0 || right_speed != 0.0);
 }
 
 void shared_status::add_distance_m(double distance) {

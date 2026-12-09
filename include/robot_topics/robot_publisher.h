@@ -5,10 +5,25 @@
 #ifndef GUREUMI_JETSON_ROBOT_PUBLISHER_H
 #define GUREUMI_JETSON_ROBOT_PUBLISHER_H
 
-#include <rclcpp/rclcpp.hpp>
-#include <sensor_msgs/msg/laser_scan.hpp>
-class robot_publisher {};
+#include <geometry_msgs/msg/twist_with_covariance_stamped.hpp>
+#include <rclcpp/node.hpp>
+#include <sensor_msgs/msg/detail/imu__builder.hpp>
+#include <sensor_msgs/msg/imu.hpp>
 
+class robot_publisher {
+public:
+    explicit robot_publisher(rclcpp::Node &node);
+
+    void publish_wheel_velocity(double left_speed_m_s, double right_speed_m_s) const;
+
+    void publish_corrected_imu(const sensor_msgs::msg::Imu &imu, bool is_moving) const;
+
+private:
+    rclcpp::Node &node_;
+    rclcpp::Publisher<geometry_msgs::msg::TwistWithCovarianceStamped>::SharedPtr wheel_velocity_publisher_;
+    // 보정된 IMU 메시지 발행기
+    rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr corrected_imu_publisher_;
+};
 
 
 #endif //GUREUMI_JETSON_ROBOT_PUBLISHER_H

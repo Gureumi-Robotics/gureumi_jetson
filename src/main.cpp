@@ -18,6 +18,7 @@
 #include "../include/utils/encoder_math.h"
 #include "nlohmann/json.hpp"
 #include "../include/shared_status.h"
+#include "../include/robot_topics/robot_publisher.h"
 
 void handle_server_message(
     ServerMessageType type,
@@ -77,12 +78,14 @@ int main(int argc, char **argv) {
     stm32.open();
     server.open(host, port, robot_id);
     auto node = std::make_shared<RobotNode>();
+    // pub 발행
+    robot_publisher publisher{*node};
     // sub 구독
-    robot_subscription subscription{*node};
+    robot_subscription subscription{*node, publisher, state.is_moving_};
 
     // stm32 수신
     stm32.receive_from_stm32(
-        [node, &client, &state, &encoder_math](const std::string &line) {
+        [node, &client, &state, &encoder_math, &publisher](const std::string &line) {
             // RCLCPP_INFO(node->get_logger(),
             //             "STM32 echo %s | 서버 설정 반지름=%.2fcm, 한 바퀴당 카운트 왼쪽=%.2f 오른쪽=%.2f",
             //             line.c_str(), settings.wheel_radius_cm,
@@ -94,6 +97,11 @@ int main(int argc, char **argv) {
             }
             try {
                 encoder_math.calculate_wheel_motion(line, client, state);
+                const SharedStatus dto = state.to_dto();
+                publisher.publish_wheel_velocity(
+                    dto.left_speed_m_s,
+                    dto.right_speed_m_s
+                );
             } catch (const std::exception &e) {
                 RCLCPP_WARN(node->get_logger(), "엔코더 한 줄 건너뜀: %s", e.what());
             }
