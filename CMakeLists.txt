@@ -39,8 +39,10 @@ add_executable(robot_node src/robot_node.cpp
         include/utils/encoder_math.h
         src/http/http_client.cpp
         include/http/http_client.h
-        include/shared_status.h
-        src/shared_status.cpp
+        include/robot_state.h
+        src/robot_state.cpp
+        src/utils/imu_processor.cpp
+        include/utils/imu_processor.h
 )
 ament_target_dependencies(robot_node rclcpp sensor_msgs geometry_msgs)
 target_compile_options(robot_node PRIVATE -Wall -Wextra -Wpedantic)

@@ -4,7 +4,8 @@
 
 #include "../../include/robot_topics/robot_publisher.h"
 
-robot_publisher::robot_publisher(rclcpp::Node &node) : node_(node) {
+robot_publisher::robot_publisher(rclcpp::Node &node, const robot_state &robot_state) : node_(node),
+    robot_state_(robot_state) {
     wheel_velocity_publisher_ =
             node_.create_publisher<geometry_msgs::msg::TwistWithCovarianceStamped>(
                 "/wheel/velocity",
@@ -31,15 +32,6 @@ void robot_publisher::publish_wheel_velocity(
     wheel_velocity_publisher_->publish(msg);
 }
 
-void robot_publisher::publish_corrected_imu(
-    const sensor_msgs::msg::Imu &imu,
-    const bool is_moving
-) const {
-    // 1분간 측정한 정지 평균을 원본에서 뺌
-    constexpr double gyro_y_bias_rad_s = 0.008462;
-    const double corrected_y = imu.angular_velocity.y - gyro_y_bias_rad_s;
-    auto corrected_imu = imu;
-    corrected_imu.angular_velocity.y = is_moving ? corrected_y : 0.0;
-
-    corrected_imu_publisher_->publish(corrected_imu);
+void robot_publisher::publish_corrected_imu(const sensor_msgs::msg::Imu &imu) const {
+    corrected_imu_publisher_->publish(imu);
 }

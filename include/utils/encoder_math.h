@@ -4,10 +4,9 @@
 
 #ifndef GUREUMI_JETSON_ENCODER_MATH_H
 #define GUREUMI_JETSON_ENCODER_MATH_H
-#include <cstdint>
 #include <string>
 #include "../http/http_client.h"
-#include "../shared_status.h"
+#include "../robot_state.h"
 
 struct EncoderSample {
     std::uint16_t left_encoder;
@@ -19,10 +18,14 @@ class encoder_math {
 public:
     void parse_encoder_line(const std::string &line);
 
+    static double calculate_linear_speed(
+        double left_speed, double right_speed
+    );
+
     EncoderSample calculate_wheel_motion(
         const std::string &line,
         http_client &settings,
-        shared_status &status
+        robot_state &status
     );
 
 private:

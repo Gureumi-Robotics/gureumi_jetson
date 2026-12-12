@@ -12,9 +12,9 @@
 #include <nlohmann/json.hpp>
 #include <chrono>
 
-#include "../../include/shared_status.h"
+#include "../../include/robot_state.h"
 
-websocket_client::websocket_client(boost::asio::io_context &context, shared_status &status)
+websocket_client::websocket_client(boost::asio::io_context &context, robot_state &status)
     : context_(context), status_(status), ws_(context) {
 }
 
@@ -27,6 +27,7 @@ void websocket_client::open(
     ws_.handshake(host + ":" + port, "/ws/robot?robot_id=" + robot_id);
     ws_.text(true);
     schedule_status_send();
+    schedule_lidar_send();
 }
 
 void websocket_client::schedule_status_send() {
@@ -38,10 +39,31 @@ void websocket_client::schedule_status_send() {
         // stm32 하트비트 5초이상 끊겼는지
         status_.check_stm32_timeout();
         if (ws_.is_open()) {
-            send_status();
+            enqueue_device_message();
+            enqueue_drive_message();
+            write_message();
         }
         schedule_status_send();
     });
+}
+
+void websocket_client::schedule_lidar_send() {
+    lidar_timer_.expires_after(std::chrono::milliseconds(100));
+    lidar_timer_.async_wait([this](const boost::system::error_code &ec) {
+        if (ec) {
+            return;
+        }
+        if (ws_.is_open()) {
+            enqueue_lidar_message();
+            write_message();
+        }
+        schedule_lidar_send();
+    });
+}
+
+void websocket_client::enqueue_lidar_message() {
+
+
 }
 
 void websocket_client::read_server_data(
@@ -85,37 +107,61 @@ void websocket_client::read_server_data(
         });
 }
 
-void websocket_client::send_status() {
-    boost::asio::post(context_, [this]() {
-        if (status_sending_) {
-            return;
-        }
+void websocket_client::enqueue_device_message() {
+    const DeviceDTO deviceDTO = status_.to_device_dto();
 
-        if (!ws_.is_open()) {
-            RCLCPP_WARN(rclcpp::get_logger("websocket_client"),
-                        "server is not connected");
-            return;
-        }
-        const SharedStatus sharedDTO = status_.to_dto();
-        status_message_ = nlohmann::json{
-            {"jetson_status", sharedDTO.jetson_status},
-            {"stm32_status", sharedDTO.stm32_status},
-            {"mode", sharedDTO.mode},
-            {"total_distance_m", sharedDTO.total_distance_m},
-            {"left_speed_m_s", sharedDTO.left_speed_m_s},
-            {"right_speed_m_s", sharedDTO.right_speed_m_s}
-        }.dump();
 
-        status_sending_ = true;
+    device_status_message_ = nlohmann::json{
+        {"jetson_status", deviceDTO.jetson_status},
+        {"stm32_status", deviceDTO.stm32_status},
+        {"mode", deviceDTO.mode},
+        {"lidar_connected", deviceDTO.lidar_connected}
+    }.dump();
 
-        ws_.async_write(
-            boost::asio::buffer(status_message_),
-            [this](boost::system::error_code ec, std::size_t) {
-                status_sending_ = false;
-                if (ec) {
-                    RCLCPP_WARN(rclcpp::get_logger("websocket_client"),
-                                "server send failed: %s", ec.message().c_str());
-                }
-            });
-    });
+    queue_push_message(std::move(device_status_message_));
+}
+
+void websocket_client::enqueue_drive_message() {
+    const DeviceDTO deviceDTO = status_.to_device_dto();
+    drive_status_message_ = nlohmann::json{
+        {"mode", deviceDTO.mode},
+        {"total_distance_m", deviceDTO.total_distance_m},
+        {"left_speed_m_s", deviceDTO.left_speed_m_s},
+        {"right_speed_m_s", deviceDTO.right_speed_m_s}
+    }.dump();
+
+    queue_push_message(std::move(drive_status_message_));
+}
+
+void websocket_client::queue_push_message(std::string message) {
+    send_queue_.push(std::move(message));
+}
+
+void websocket_client::write_message() {
+    // 전송 중 or 큐가 비어있으면 종료
+    if (status_sending_ || send_queue_.empty()) {
+        return;
+    }
+    // 서버 연결 확인
+    if (!ws_.is_open()) {
+        return;
+    }
+    // 전송 시작
+    status_sending_ = true;
+
+    ws_.async_write(
+        boost::asio::buffer(send_queue_.front()),
+        [this](boost::system::error_code ec, std::size_t) {
+            status_sending_ = false;
+            // 전송 실패
+            if (ec) {
+                RCLCPP_WARN(rclcpp::get_logger("websocket_client"),
+                            "server send failed: %s", ec.message().c_str());
+                return;
+            }
+            // 전송 완료된 메시지 제거
+            send_queue_.pop();
+            // 다음 메시지 전송
+            write_message();
+        });
 }

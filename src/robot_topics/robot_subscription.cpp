@@ -6,22 +6,31 @@
 
 robot_subscription::robot_subscription(
     rclcpp::Node &node,
-    const robot_publisher &publisher,
-    const std::atomic<bool> &is_moving
+    robot_state &robot_state
 ) {
     scan_subscription_ = node.create_subscription<sensor_msgs::msg::LaserScan>(
         "/scan",
         rclcpp::SensorDataQoS(),
-        [logger = node.get_logger()](const sensor_msgs::msg::LaserScan &scan) {
+        [this, logger = node.get_logger()](const sensor_msgs::msg::LaserScan &scan) {
+            lidar_received_ = true;
             RCLCPP_INFO_ONCE(logger, "/scan 첫 수신, 거리 항목 %zu개", scan.ranges.size());
+        }
+    );
+    lidar_timer_ = node.create_wall_timer(
+        std::chrono::seconds(1),
+        [this, &robot_state, logger = node.get_logger()]() {
+            // 연결끊김 2초 소요 가능성 있음,
+            RCLCPP_INFO(logger, "lidar_received: %s", lidar_received_ ? "true" : "false");
+            robot_state.update_lidar_state(lidar_received_);
+            lidar_received_ = false;
         }
     );
     // 카메라 IMU 메시지 들어올때 마다 Y축 회전 속도 보정
     imu_subscription_ = node.create_subscription<sensor_msgs::msg::Imu>(
         "/camera/gyro_accel/sample",
         rclcpp::SensorDataQoS(),
-        [&publisher, &is_moving](const sensor_msgs::msg::Imu &imu) {
-            publisher.publish_corrected_imu(imu, is_moving.load());
+        [&robot_state](const sensor_msgs::msg::Imu &imu) {
+            robot_state.update_imu_data(imu);
         }
     );
 }

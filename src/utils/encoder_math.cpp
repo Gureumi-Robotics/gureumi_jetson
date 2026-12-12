@@ -9,7 +9,7 @@
 #include <rclcpp/logging.hpp>
 
 
-#include "../../include/shared_status.h"
+#include "../../include/robot_state.h"
 #include "../../include/http/http_client.h"
 
 // line = "encoder,left,123,right,456,ms,5000"
@@ -39,10 +39,11 @@ static std::int32_t encoder_delta(std::uint16_t current, std::uint16_t previous)
     return delta;
 }
 
+
 EncoderSample encoder_math::calculate_wheel_motion(
     const std::string &line,
     http_client &settings,
-    shared_status &status
+    robot_state &status
 ) {
     RobotSettings robot_settings = settings.getRobotSettings();
     // 서버 반지름 8.25cm를 0.0825m로 변환
@@ -85,3 +86,10 @@ EncoderSample encoder_math::calculate_wheel_motion(
     }
     return EncoderSample{left_encoder_, right_encoder_, ms_};
 };
+
+double encoder_math::calculate_linear_speed(
+    double left_speed,
+    double right_speed
+) {
+    return (left_speed + right_speed) / 2.0;
+}
