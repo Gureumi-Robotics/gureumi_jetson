@@ -108,14 +108,17 @@ void websocket_client::schedule_lidar_send() {
 // [Device]
 void websocket_client::enqueue_device_message() {
     const DeviceDTO deviceDTO = status_.to_device_dto();
+    const DriveDTO drive_dto = status_.to_drive_dto();
 
     device_status_message_ = nlohmann::json{
         {"jetson_status", deviceDTO.jetson_status},
         {"stm32_status", deviceDTO.stm32_status},
-        {"mode", deviceDTO.mode},
+        {"mode", drive_dto.drive_mode}, // 주행 모드 (manual, auto)
         {"lidar_connected", deviceDTO.lidar_connected},
         {"lidar_status", deviceDTO.lidar_status},
-        {"lidar_error_code", deviceDTO.lidar_error_code}
+        {"lidar_error_code", deviceDTO.lidar_error_code},
+        {"camera_connected", deviceDTO.camera_connected},
+        {"camera_temperature_status", deviceDTO.camera_temperature_status},
     }.dump();
 
     queue_push_message(std::move(device_status_message_));
@@ -123,12 +126,15 @@ void websocket_client::enqueue_device_message() {
 
 // [Drive]
 void websocket_client::enqueue_drive_message() {
-    const DeviceDTO deviceDTO = status_.to_device_dto();
+    const DriveDTO driveDTO = status_.to_drive_dto();
     drive_status_message_ = nlohmann::json{
-        {"mode", deviceDTO.mode},
-        {"total_distance_m", deviceDTO.total_distance_m},
-        {"left_speed_m_s", deviceDTO.left_speed_m_s},
-        {"right_speed_m_s", deviceDTO.right_speed_m_s}
+        {"mode", driveDTO.drive_mode},
+        {"left_encoder_count", driveDTO.left_encoder_count},
+        {"right_encoder_count", driveDTO.right_encoder_count},
+        {"stm32_timestamp_ms", driveDTO.stm32_timestamp_ms},
+        {"left_speed_m_s", driveDTO.left_speed_m_s},
+        {"right_speed_m_s", driveDTO.right_speed_m_s},
+        {"total_distance_m", driveDTO.total_distance_m},
     }.dump();
 
     queue_push_message(std::move(drive_status_message_));

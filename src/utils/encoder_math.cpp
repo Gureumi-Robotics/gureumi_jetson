@@ -42,10 +42,10 @@ static std::int32_t encoder_delta(std::uint16_t current, std::uint16_t previous)
 
 
 // [Drive]
-EncoderSample encoder_math::calculate_wheel_motion(
+void encoder_math::calculate_wheel_motion(
     const std::string &line,
-    http_client &settings,
-    robot_state &status
+    const http_client &settings,
+    robot_state &robot_status
 ) {
     RobotSettings robot_settings = settings.getRobotSettings();
     // 서버 반지름 8.25cm를 0.0825m로 변환
@@ -62,9 +62,12 @@ EncoderSample encoder_math::calculate_wheel_motion(
     // 새 측정값 저장
     parse_encoder_line(line);
 
+    robot_status.update_encoder_data(left_encoder_, right_encoder_, ms_);
+
+
     if (!has_previous_sample_) {
         has_previous_sample_ = true;
-        return EncoderSample{left_encoder_, right_encoder_, ms_};
+        return;
     }
 
     const auto left_delta = encoder_delta(left_encoder_, previous_left);
@@ -77,16 +80,17 @@ EncoderSample encoder_math::calculate_wheel_motion(
 
     // 누적 주행거리
     const double center_distance_m = (left_distance_m + right_distance_m) / 2.0;
-    status.add_distance_m(std::abs(center_distance_m));
+    // 전체 거리 저장
+    robot_status.add_distance_m(std::abs(center_distance_m));
     const double elapsed_s = (ms_ - previous_ms) / 1000.0;
 
     if (elapsed_s > 0.0) {
-        status.set_wheel_speeds(
+        // 속도 저장
+        robot_status.set_wheel_speeds(
             left_distance_m / elapsed_s,
             right_distance_m / elapsed_s
         );
     }
-    return EncoderSample{left_encoder_, right_encoder_, ms_};
 };
 
 double encoder_math::calculate_linear_speed(

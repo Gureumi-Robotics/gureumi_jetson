@@ -20,9 +20,30 @@ robot_subscription::robot_subscription(
         "/lidar/health",
         rclcpp::QoS(1).transient_local(),
         [&robot_state](const sllidar_ros2::msg::LidarHealth &lidar_health) {
-            robot_state.read_lidar_health(lidar_health);
+            robot_state.update_lidar_health(lidar_health);
         }
     );
+
+    camera_status_subscription_ = node.create_subscription<orbbec_camera_msgs::msg::DeviceStatus>(
+        "/camera/device_status",
+        rclcpp::SensorDataQoS(),
+        [&robot_state](const orbbec_camera_msgs::msg::DeviceStatus &camera_device_status) {
+            robot_state.update_camera_state(camera_device_status.device_online);
+        }
+    );
+    diagnostic_status_subscription_ = node.create_subscription<diagnostic_msgs::msg::DiagnosticArray>(
+        "/diagnostics",
+        rclcpp::SensorDataQoS(),
+        [&robot_state](const diagnostic_msgs::msg::DiagnosticArray &diagnostic_status) {
+            for (const auto &status: diagnostic_status.status) {
+                if (status.name == "camera: Temperatures") {
+                    robot_state.update_diagnostic_status(status.level);
+                    break;
+                }
+            }
+        }
+    );
+
 
     lidar_timer_ = node.create_wall_timer(
         std::chrono::seconds(1),

@@ -10,6 +10,8 @@ find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(orbbec_camera_msgs REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
 find_package(sllidar_ros2 REQUIRED
         HINTS "$ENV{HOME}/lidar_ws/install/sllidar_ros2"
 )
@@ -48,7 +50,16 @@ add_executable(robot_node src/robot_node.cpp
         src/utils/imu_processor.cpp
         include/utils/imu_processor.h
 )
-ament_target_dependencies(robot_node rclcpp sensor_msgs geometry_msgs std_msgs sllidar_ros2)
+ament_target_dependencies(
+        robot_node
+        rclcpp
+        sensor_msgs
+        geometry_msgs
+        std_msgs
+        sllidar_ros2
+        orbbec_camera_msgs
+        diagnostic_msgs
+)
 target_compile_options(robot_node PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(robot_node Boost::system nlohmann_json::nlohmann_json)
 

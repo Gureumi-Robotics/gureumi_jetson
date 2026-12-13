@@ -8,11 +8,6 @@
 #include "../http/http_client.h"
 #include "../robot_state.h"
 
-struct EncoderSample {
-    std::uint16_t left_encoder;
-    std::uint16_t right_encoder;
-    std::uint32_t ms;
-};
 
 class encoder_math {
 public:
@@ -20,9 +15,9 @@ public:
     void parse_encoder_line(const std::string &line);
 
     // [Drive]
-    EncoderSample calculate_wheel_motion(
+    void calculate_wheel_motion(
         const std::string &line,
-        http_client &settings,
+        const http_client &settings,
         robot_state &status
     );
 

@@ -3,7 +3,6 @@
 //
 
 #include "../include/robot_state.h"
-
 #include "../include/utils/encoder_math.h"
 #include "../include/utils/imu_processor.h"
 
@@ -15,32 +14,52 @@ DeviceDTO robot_state::to_device_dto() const {
     deviceDTO.lidar_connected = lidar_connected_;
     deviceDTO.lidar_status = lidar_status_;
     deviceDTO.lidar_error_code = lidar_error_code_;
-    deviceDTO.mode = mode_;
-    deviceDTO.total_distance_m = total_distance_m_;
-    deviceDTO.left_speed_m_s = left_speed_m_s_;
-    deviceDTO.right_speed_m_s = right_speed_m_s_;
-
+    deviceDTO.camera_connected = camera_connected_;
+    deviceDTO.camera_temperature_status = camera_temperature_status_;
     return deviceDTO;
 }
 
+// [DRIVE]
+DriveDTO robot_state::to_drive_dto() const {
+    DriveDTO driveDTO{};
+    driveDTO.drive_mode = drive_mode_;
+    driveDTO.total_distance_m = total_distance_m_;
+    driveDTO.left_speed_m_s = left_speed_m_s_;
+    driveDTO.right_speed_m_s = right_speed_m_s_;
+    driveDTO.left_encoder_count = left_encoder_count_;
+    driveDTO.right_encoder_count = right_encoder_count_;
+    driveDTO.stm32_timestamp_ms = stm32_timestamp_ms_;
+    return driveDTO;
+}
+
 std::string robot_state::get_mode() const {
-    return mode_;
+    return drive_mode_;
 }
 
 void robot_state::set_mode(const std::string &mode) {
-    mode_ = mode;
+    drive_mode_ = mode;
+}
+
+void robot_state::update_encoder_data(
+    const std::uint16_t left_encoder_count,
+    const std::uint16_t right_encoder_count,
+    const std::uint32_t stm32_timestamp_ms
+) {
+    left_encoder_count_ = left_encoder_count;
+    right_encoder_count_ = right_encoder_count;
+    stm32_timestamp_ms_ = stm32_timestamp_ms;
 }
 
 // [Drive]
-void robot_state::add_distance_m(double distance) {
+void robot_state::add_distance_m(const double distance) {
     total_distance_m_ += distance;
 }
 
-void robot_state::set_total_distance_m(double distance) {
+void robot_state::set_total_distance_m(const double distance) {
     total_distance_m_ = distance;
 }
 
-void robot_state::set_wheel_speeds(double left_speed, double right_speed) {
+void robot_state::set_wheel_speeds(const double left_speed, const double right_speed) {
     left_speed_m_s_ = left_speed;
     right_speed_m_s_ = right_speed;
     is_moving_ = (left_speed != 0.0 || right_speed != 0.0);
@@ -74,13 +93,22 @@ void robot_state::check_stm32_timeout() {
 }
 
 // [LiDAR]
-void robot_state::update_lidar_state(bool lidar_connected) {
+void robot_state::update_lidar_state(const bool lidar_connected) {
     lidar_connected_ = lidar_connected;
 }
 
-void robot_state::read_lidar_health(const sllidar_ros2::msg::LidarHealth &health_msg) {
+void robot_state::update_lidar_health(const sllidar_ros2::msg::LidarHealth &health_msg) {
     lidar_status_ = health_msg.status;
     lidar_error_code_ = health_msg.error_code;
+}
+
+// [Camera] - connected
+void robot_state::update_camera_state(const bool camera_connected) {
+    camera_connected_ = camera_connected;
+}
+
+void robot_state::update_diagnostic_status(const int temperature_status) {
+    camera_temperature_status_ = temperature_status;
 }
 
 // [IMU]

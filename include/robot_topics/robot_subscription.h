@@ -12,7 +12,8 @@
 #include "robot_publisher.h"
 #include "../robot_state.h"
 #include <std_msgs/msg/int32.hpp>
-
+#include <orbbec_camera_msgs/msg/device_status.hpp>
+#include <diagnostic_msgs/msg/diagnostic_array.hpp>
 class robot_subscription {
 public:
     explicit robot_subscription(
@@ -30,8 +31,14 @@ private:
     rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_subscription_;
     // [Lidar] - /lidar/health
     rclcpp::Subscription<sllidar_ros2::msg::LidarHealth>::SharedPtr lidar_health_subscription_;
-    // [IMU] - Subscription
+    // [IMU]
+    // [IMU] - imu_sub
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_subscription_;
+    // [DEPTH-CAMERA]
+    // camera - /camera/device_status - sub
+    rclcpp::Subscription<orbbec_camera_msgs::msg::DeviceStatus>::SharedPtr camera_status_subscription_;
+    // camera - /diagnostics - sub
+    rclcpp::Subscription<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr diagnostic_status_subscription_;
 };
 
 
