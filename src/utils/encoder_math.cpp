@@ -12,6 +12,7 @@
 #include "../../include/robot_state.h"
 #include "../../include/http/http_client.h"
 
+// [Encoder]
 // line = "encoder,left,123,right,456,ms,5000"
 void encoder_math::parse_encoder_line(const std::string &line) {
     std::vector<std::string> parts;
@@ -40,6 +41,7 @@ static std::int32_t encoder_delta(std::uint16_t current, std::uint16_t previous)
 }
 
 
+// [Drive]
 EncoderSample encoder_math::calculate_wheel_motion(
     const std::string &line,
     http_client &settings,

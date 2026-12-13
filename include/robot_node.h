@@ -11,9 +11,11 @@
 
 class RobotNode : public rclcpp::Node {
 public:
+    // [ROS 2]
     explicit RobotNode(robot_state &robot_state);
 
 private:
+    // [ROS 2] - Topics
     robot_publisher publisher_;
     robot_subscription subscription_;
 };

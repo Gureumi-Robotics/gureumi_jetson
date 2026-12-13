@@ -38,6 +38,7 @@ struct EkfWheelInput {
 
 class robot_state {
 public:
+    // [Device]
     DeviceDTO to_device_dto() const;
 
 
@@ -45,6 +46,7 @@ public:
 
     void set_mode(const std::string &mode);
 
+    // [Drive]
     void add_distance_m(double distance);
 
     void set_total_distance_m(double distance);
@@ -55,39 +57,50 @@ public:
     );
     EkfWheelInput get_ekf_wheel_input() const;
 
+    // [STM32]
     void record_stm32_heartbeat();
 
     void check_stm32_timeout();
 
+    // [LiDAR]
     void update_lidar_state(bool lidar_connected);
 
     void read_lidar_health();
 
+    // [IMU]
     void update_imu_data(const sensor_msgs::msg::Imu &imu);
 
     ImuData get_imu_data() const;
 
+    // [Drive]
     std::atomic<bool> is_moving_ = false;
 
 private:
+    // [Device]
     // 추가 코드: 로봇의 현재 상태와 초기값
     int jetson_status_ = 1;
     int stm32_status_ = 0;
     std::string mode_ = "manual";
+
+    // [Drive]
     // drive
     mutable std::mutex ekf_wheel_mutex_;
     EkfWheelInput ekf_wheel_input_;
     double total_distance_m_ = 0.0;
     double left_speed_m_s_ = 0.0;
     double right_speed_m_s_ = 0.0;
+
+    // [LiDAR]
     // lidar
     std::atomic<bool> lidar_connected_ = false;
     std::atomic<int> lidar_status_ = -1;
 
+    // [IMU]
     // imu
     mutable std::mutex imu_mutex_;
     ImuData imu_data_;
 
+    // [STM32]
     // stm32
     std::chrono::steady_clock::time_point last_stm32_heartbeat_{};
 };

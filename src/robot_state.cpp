@@ -7,6 +7,7 @@
 #include "../include/utils/encoder_math.h"
 #include "../include/utils/imu_processor.h"
 
+// [Device]
 DeviceDTO robot_state::to_device_dto() const {
     DeviceDTO deviceDTO{};
     deviceDTO.jetson_status = jetson_status_;
@@ -28,20 +29,9 @@ void robot_state::set_mode(const std::string &mode) {
     mode_ = mode;
 }
 
-void robot_state::update_lidar_state(bool lidar_connected) {
-    lidar_connected_ = lidar_connected;
-}
-
-void robot_state::record_stm32_heartbeat() {
-    last_stm32_heartbeat_ = std::chrono::steady_clock::now();
-    stm32_status_ = 1;
-}
-
-void robot_state::check_stm32_timeout() {
-    const auto elapsed = std::chrono::steady_clock::now() - last_stm32_heartbeat_;
-    if (stm32_status_ == 1 && elapsed >= std::chrono::seconds(5)) {
-        stm32_status_ = 0;
-    }
+// [Drive]
+void robot_state::add_distance_m(double distance) {
+    total_distance_m_ += distance;
 }
 
 void robot_state::set_total_distance_m(double distance) {
@@ -63,13 +53,33 @@ void robot_state::set_wheel_speeds(double left_speed, double right_speed) {
     ++ekf_wheel_input_.sequence;
 }
 
-void robot_state::add_distance_m(double distance) {
-    total_distance_m_ += distance;
+EkfWheelInput robot_state::get_ekf_wheel_input() const {
+    std::lock_guard lock(ekf_wheel_mutex_);
+    return ekf_wheel_input_;
+}
+
+// [STM32]
+void robot_state::record_stm32_heartbeat() {
+    last_stm32_heartbeat_ = std::chrono::steady_clock::now();
+    stm32_status_ = 1;
+}
+
+void robot_state::check_stm32_timeout() {
+    const auto elapsed = std::chrono::steady_clock::now() - last_stm32_heartbeat_;
+    if (stm32_status_ == 1 && elapsed >= std::chrono::seconds(5)) {
+        stm32_status_ = 0;
+    }
+}
+
+// [LiDAR]
+void robot_state::update_lidar_state(bool lidar_connected) {
+    lidar_connected_ = lidar_connected;
 }
 
 void robot_state::read_lidar_health() {
 }
 
+// [IMU]
 void robot_state::update_imu_data(const sensor_msgs::msg::Imu &imu) {
     std::lock_guard lock(imu_mutex_);
     // 원본 저장
@@ -82,9 +92,4 @@ void robot_state::update_imu_data(const sensor_msgs::msg::Imu &imu) {
 ImuData robot_state::get_imu_data() const {
     std::lock_guard lock(imu_mutex_);
     return imu_data_;
-}
-
-EkfWheelInput robot_state::get_ekf_wheel_input() const {
-    std::lock_guard lock(ekf_wheel_mutex_);
-    return ekf_wheel_input_;
 }

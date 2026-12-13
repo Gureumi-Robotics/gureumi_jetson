@@ -7,6 +7,7 @@
 #include <boost/asio/write.hpp>
 #include <rclcpp/logging.hpp>
 
+// [STM32]
 stm32_connection::stm32_connection(boost::asio::io_context &context) : uart_(context) {
 }
 
@@ -30,6 +31,7 @@ void stm32_connection::open() {
             boost::asio::serial_port_base::flow_control::none));
 }
 
+// [Send]
 void stm32_connection::send_command_to_stm32(const std::string &command) {
     const std::string line = command + "\n";
     try {
@@ -43,6 +45,7 @@ void stm32_connection::send_command_to_stm32(const std::string &command) {
     }
 }
 
+// [Receive]
 void stm32_connection::receive_from_stm32(std::function<void(const std::string &)> on_receive) {
     boost::asio::async_read_until(
         uart_, uart_receive_buffer_, "\n",

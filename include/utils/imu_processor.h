@@ -9,6 +9,7 @@
 
 class imu_processor {
 public:
+    // [IMU]
     static sensor_msgs::msg::Imu correct_gyro_y(
         const sensor_msgs::msg::Imu &imu,
         bool is_moving

@@ -14,15 +14,21 @@
 
 class robot_subscription {
 public:
+    // [ROS 2]
     explicit robot_subscription(
         rclcpp::Node &node,
         robot_state &robot_state
     );
 
 private:
+    // [LiDAR] - Timer
     rclcpp::TimerBase::SharedPtr lidar_timer_;
     bool lidar_received_ = false;
+
+    // [LiDAR] - Subscription
     rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_subscription_;
+
+    // [IMU] - Subscription
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_subscription_;
 };
 

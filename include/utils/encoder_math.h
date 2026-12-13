@@ -16,19 +16,22 @@ struct EncoderSample {
 
 class encoder_math {
 public:
+    // [Encoder]
     void parse_encoder_line(const std::string &line);
 
-    static double calculate_linear_speed(
-        double left_speed, double right_speed
-    );
-
+    // [Drive]
     EncoderSample calculate_wheel_motion(
         const std::string &line,
         http_client &settings,
         robot_state &status
     );
 
+    static double calculate_linear_speed(
+        double left_speed, double right_speed
+    );
+
 private:
+    // [Encoder] - Sample
     std::uint16_t left_encoder_ = 0;
     std::uint16_t right_encoder_ = 0;
     std::uint32_t ms_ = 0;

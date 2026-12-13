@@ -14,6 +14,7 @@
 
 #include "../../include/robot_state.h"
 
+// [WebSocket]
 websocket_client::websocket_client(boost::asio::io_context &context, robot_state &status)
     : context_(context), status_(status), ws_(context) {
 }
@@ -30,42 +31,7 @@ void websocket_client::open(
     schedule_lidar_send();
 }
 
-void websocket_client::schedule_status_send() {
-    status_timer_.expires_after(std::chrono::seconds(1));
-    status_timer_.async_wait([this](const boost::system::error_code &ec) {
-        if (ec) {
-            return;
-        }
-        // stm32 하트비트 5초이상 끊겼는지
-        status_.check_stm32_timeout();
-        if (ws_.is_open()) {
-            enqueue_device_message();
-            enqueue_drive_message();
-            write_message();
-        }
-        schedule_status_send();
-    });
-}
-
-void websocket_client::schedule_lidar_send() {
-    lidar_timer_.expires_after(std::chrono::milliseconds(100));
-    lidar_timer_.async_wait([this](const boost::system::error_code &ec) {
-        if (ec) {
-            return;
-        }
-        if (ws_.is_open()) {
-            enqueue_lidar_message();
-            write_message();
-        }
-        schedule_lidar_send();
-    });
-}
-
-void websocket_client::enqueue_lidar_message() {
-
-
-}
-
+// [Receive]
 void websocket_client::read_server_data(
     MessageHandler on_message
 ) {
@@ -107,6 +73,39 @@ void websocket_client::read_server_data(
         });
 }
 
+// [Timer]
+void websocket_client::schedule_status_send() {
+    status_timer_.expires_after(std::chrono::seconds(1));
+    status_timer_.async_wait([this](const boost::system::error_code &ec) {
+        if (ec) {
+            return;
+        }
+        // stm32 하트비트 5초이상 끊겼는지
+        status_.check_stm32_timeout();
+        if (ws_.is_open()) {
+            enqueue_device_message();
+            enqueue_drive_message();
+            write_message();
+        }
+        schedule_status_send();
+    });
+}
+
+void websocket_client::schedule_lidar_send() {
+    lidar_timer_.expires_after(std::chrono::milliseconds(100));
+    lidar_timer_.async_wait([this](const boost::system::error_code &ec) {
+        if (ec) {
+            return;
+        }
+        if (ws_.is_open()) {
+            enqueue_lidar_message();
+            write_message();
+        }
+        schedule_lidar_send();
+    });
+}
+
+// [Device]
 void websocket_client::enqueue_device_message() {
     const DeviceDTO deviceDTO = status_.to_device_dto();
 
@@ -121,6 +120,7 @@ void websocket_client::enqueue_device_message() {
     queue_push_message(std::move(device_status_message_));
 }
 
+// [Drive]
 void websocket_client::enqueue_drive_message() {
     const DeviceDTO deviceDTO = status_.to_device_dto();
     drive_status_message_ = nlohmann::json{
@@ -133,6 +133,13 @@ void websocket_client::enqueue_drive_message() {
     queue_push_message(std::move(drive_status_message_));
 }
 
+// [LiDAR]
+void websocket_client::enqueue_lidar_message() {
+
+
+}
+
+// [Send]
 void websocket_client::queue_push_message(std::string message) {
     send_queue_.push(std::move(message));
 }

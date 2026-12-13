@@ -18,6 +18,7 @@
 #include "nlohmann/json.hpp"
 #include "../include/robot_state.h"
 
+// [WebSocket]
 void handle_server_message(
     ServerMessageType type,
     const nlohmann::json &data,
@@ -36,6 +37,7 @@ void handle_server_message(
     }
 }
 
+// [Config]
 int load_server_config(std::string &host, std::string &port, std::string &robot_id) {
     try {
         // std::ifstream file("config/server.json");
@@ -53,6 +55,7 @@ int load_server_config(std::string &host, std::string &port, std::string &robot_
     return 0;
 }
 
+// [Main]
 int main(int argc, char **argv) {
     rclcpp::init(argc, argv);
     // 서버 주소 담을 변수

@@ -47,6 +47,7 @@ robot_publisher::robot_publisher(rclcpp::Node &node, const robot_state &robot_st
     );
 }
 
+// [IMU]
 void robot_publisher::publish_corrected_imu(const sensor_msgs::msg::Imu &imu) const {
     corrected_imu_publisher_->publish(imu);
 }
