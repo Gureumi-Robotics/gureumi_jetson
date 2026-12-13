@@ -109,12 +109,13 @@ void websocket_client::schedule_lidar_send() {
 void websocket_client::enqueue_device_message() {
     const DeviceDTO deviceDTO = status_.to_device_dto();
 
-
     device_status_message_ = nlohmann::json{
         {"jetson_status", deviceDTO.jetson_status},
         {"stm32_status", deviceDTO.stm32_status},
         {"mode", deviceDTO.mode},
-        {"lidar_connected", deviceDTO.lidar_connected}
+        {"lidar_connected", deviceDTO.lidar_connected},
+        {"lidar_status", deviceDTO.lidar_status},
+        {"lidar_error_code", deviceDTO.lidar_error_code}
     }.dump();
 
     queue_push_message(std::move(device_status_message_));
@@ -135,8 +136,6 @@ void websocket_client::enqueue_drive_message() {
 
 // [LiDAR]
 void websocket_client::enqueue_lidar_message() {
-
-
 }
 
 // [Send]

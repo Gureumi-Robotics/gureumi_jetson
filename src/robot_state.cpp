@@ -13,6 +13,8 @@ DeviceDTO robot_state::to_device_dto() const {
     deviceDTO.jetson_status = jetson_status_;
     deviceDTO.stm32_status = stm32_status_;
     deviceDTO.lidar_connected = lidar_connected_;
+    deviceDTO.lidar_status = lidar_status_;
+    deviceDTO.lidar_error_code = lidar_error_code_;
     deviceDTO.mode = mode_;
     deviceDTO.total_distance_m = total_distance_m_;
     deviceDTO.left_speed_m_s = left_speed_m_s_;
@@ -76,7 +78,9 @@ void robot_state::update_lidar_state(bool lidar_connected) {
     lidar_connected_ = lidar_connected;
 }
 
-void robot_state::read_lidar_health() {
+void robot_state::read_lidar_health(const sllidar_ros2::msg::LidarHealth &health_msg) {
+    lidar_status_ = health_msg.status;
+    lidar_error_code_ = health_msg.error_code;
 }
 
 // [IMU]

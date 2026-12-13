@@ -16,6 +16,14 @@ robot_subscription::robot_subscription(
             RCLCPP_INFO_ONCE(logger, "/scan 첫 수신, 거리 항목 %zu개", scan.ranges.size());
         }
     );
+    lidar_health_subscription_ = node.create_subscription<sllidar_ros2::msg::LidarHealth>(
+        "/lidar/health",
+        rclcpp::QoS(1).transient_local(),
+        [&robot_state](const sllidar_ros2::msg::LidarHealth &lidar_health) {
+            robot_state.read_lidar_health(lidar_health);
+        }
+    );
+
     lidar_timer_ = node.create_wall_timer(
         std::chrono::seconds(1),
         [this, &robot_state, logger = node.get_logger()]() {

@@ -11,23 +11,25 @@
 #include <atomic>
 #include "robot_publisher.h"
 #include "../robot_state.h"
+#include <std_msgs/msg/int32.hpp>
 
 class robot_subscription {
 public:
-    // [ROS 2]
     explicit robot_subscription(
         rclcpp::Node &node,
         robot_state &robot_state
     );
 
 private:
+    // [LiDAR]
     // [LiDAR] - Timer
     rclcpp::TimerBase::SharedPtr lidar_timer_;
     bool lidar_received_ = false;
 
-    // [LiDAR] - Subscription
+    // [LiDAR] - /scan
     rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_subscription_;
-
+    // [Lidar] - /lidar/health
+    rclcpp::Subscription<sllidar_ros2::msg::LidarHealth>::SharedPtr lidar_health_subscription_;
     // [IMU] - Subscription
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_subscription_;
 };

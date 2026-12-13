@@ -9,6 +9,8 @@
 #include <mutex>
 #include <string>
 #include <sensor_msgs/msg/detail/imu__builder.hpp>
+#include <std_msgs/msg/int32.hpp>
+#include <sllidar_ros2/msg/lidar_health.hpp>
 
 struct DeviceDTO {
     int jetson_status;
@@ -18,6 +20,7 @@ struct DeviceDTO {
     bool lidar_connected;
     // 라이다 건강 상태 | 정상(0), 경고(1), 오류(2)
     int lidar_status;
+    int lidar_error_code;
 
     double total_distance_m;
     double left_speed_m_s;
@@ -62,10 +65,10 @@ public:
 
     void check_stm32_timeout();
 
-    // [LiDAR]
+    // [LiDAR] - lidar_connected
     void update_lidar_state(bool lidar_connected);
-
-    void read_lidar_health();
+    // [Lidar] - lidar_status
+    void read_lidar_health(const sllidar_ros2::msg::LidarHealth &msg);
 
     // [IMU]
     void update_imu_data(const sensor_msgs::msg::Imu &imu);
@@ -94,6 +97,7 @@ private:
     // lidar
     std::atomic<bool> lidar_connected_ = false;
     std::atomic<int> lidar_status_ = -1;
+    std::atomic<int> lidar_error_code_ = -1;
 
     // [IMU]
     // imu

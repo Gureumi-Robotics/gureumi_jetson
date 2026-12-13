@@ -9,6 +9,10 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(sllidar_ros2 REQUIRED
+        HINTS "$ENV{HOME}/lidar_ws/install/sllidar_ros2"
+)
 find_package(Boost REQUIRED COMPONENTS system)
 
 # 설치된 JSON 라이브러리를 찾고, 없으면 공식 배포본을 내려받는다.
@@ -44,7 +48,7 @@ add_executable(robot_node src/robot_node.cpp
         src/utils/imu_processor.cpp
         include/utils/imu_processor.h
 )
-ament_target_dependencies(robot_node rclcpp sensor_msgs geometry_msgs)
+ament_target_dependencies(robot_node rclcpp sensor_msgs geometry_msgs std_msgs sllidar_ros2)
 target_compile_options(robot_node PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(robot_node Boost::system nlohmann_json::nlohmann_json)
 
