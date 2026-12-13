@@ -91,11 +91,6 @@ int main(int argc, char **argv) {
             }
             try {
                 encoder_math.calculate_wheel_motion(line, client, state);
-                const DeviceDTO deviceDTO = state.to_device_dto();
-                node->publish_wheel_velocity(
-                    deviceDTO.left_speed_m_s,
-                    deviceDTO.right_speed_m_s
-                );
             } catch (const std::exception &e) {
                 RCLCPP_WARN(node->get_logger(), "엔코더 한 줄 건너뜀: %s", e.what());
             }

@@ -14,8 +14,6 @@ class robot_publisher {
 public:
     explicit robot_publisher(rclcpp::Node &node, const robot_state &robot_state);
 
-    void publish_wheel_velocity(double left_speed_m_s, double right_speed_m_s) const;
-
     void publish_corrected_imu(const sensor_msgs::msg::Imu &imu) const;
 
 private:
@@ -24,6 +22,11 @@ private:
     rclcpp::Publisher<geometry_msgs::msg::TwistWithCovarianceStamped>::SharedPtr wheel_velocity_publisher_;
     // 보정된 IMU 메시지 발행기
     rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr corrected_imu_publisher_;
+    rclcpp::TimerBase::SharedPtr imu_publish_timer_;
+    builtin_interfaces::msg::Time last_imu_stamp_{};
+    // wheel 타이머
+    rclcpp::TimerBase::SharedPtr wheel_publish_timer_;
+    std::uint64_t last_wheel_sequence_ = 0;
 };
 
 
