@@ -23,17 +23,18 @@ void websocket_client::open(
     const std::string &host, const std::string &port, const std::string &robot_id
 ) {
     boost::asio::ip::tcp::resolver resolver(context_);
-    auto addresses = resolver.resolve(host, port);
+    const auto addresses = resolver.resolve(host, port);
     boost::asio::connect(ws_.next_layer(), addresses);
     ws_.handshake(host + ":" + port, "/ws/robot?robot_id=" + robot_id);
     ws_.text(true);
     schedule_status_send();
     schedule_lidar_send();
+    schedule_imu_send();
 }
 
 // [Receive]
 void websocket_client::read_server_data(
-    MessageHandler on_message
+    const MessageHandler& on_message
 ) {
     ws_.async_read(
         receive_buffer_,
@@ -105,20 +106,39 @@ void websocket_client::schedule_lidar_send() {
     });
 }
 
+void websocket_client::schedule_imu_send() {
+    imu_timer_.expires_after(std::chrono::milliseconds(100));
+    imu_timer_.async_wait([this](const boost::system::error_code &ec) {
+        if (ec) {
+            return;
+        }
+        if (ws_.is_open()) {
+            enqueue_imu_message();
+            write_message();
+        }
+        schedule_imu_send();
+    });
+}
+
 // [Device]
 void websocket_client::enqueue_device_message() {
     const DeviceDTO deviceDTO = status_.to_device_dto();
     const DriveDTO drive_dto = status_.to_drive_dto();
 
     device_status_message_ = nlohmann::json{
-        {"jetson_status", deviceDTO.jetson_status},
-        {"stm32_status", deviceDTO.stm32_status},
-        {"mode", drive_dto.drive_mode}, // 주행 모드 (manual, auto)
-        {"lidar_connected", deviceDTO.lidar_connected},
-        {"lidar_status", deviceDTO.lidar_status},
-        {"lidar_error_code", deviceDTO.lidar_error_code},
-        {"camera_connected", deviceDTO.camera_connected},
-        {"camera_temperature_status", deviceDTO.camera_temperature_status},
+        {"type", "device"},
+        {
+            "data", {
+                {"jetson_status", deviceDTO.jetson_status},
+                {"stm32_status", deviceDTO.stm32_status},
+                {"mode", drive_dto.drive_mode}, // 주행 모드 (manual, auto)
+                {"lidar_connected", deviceDTO.lidar_connected},
+                {"lidar_status", deviceDTO.lidar_status},
+                {"lidar_error_code", deviceDTO.lidar_error_code},
+                {"camera_connected", deviceDTO.camera_connected},
+                {"camera_temperature_status", deviceDTO.camera_temperature_status}
+            }
+        }
     }.dump();
 
     queue_push_message(std::move(device_status_message_));
@@ -128,13 +148,18 @@ void websocket_client::enqueue_device_message() {
 void websocket_client::enqueue_drive_message() {
     const DriveDTO driveDTO = status_.to_drive_dto();
     drive_status_message_ = nlohmann::json{
-        {"mode", driveDTO.drive_mode},
-        {"left_encoder_count", driveDTO.left_encoder_count},
-        {"right_encoder_count", driveDTO.right_encoder_count},
-        {"stm32_timestamp_ms", driveDTO.stm32_timestamp_ms},
-        {"left_speed_m_s", driveDTO.left_speed_m_s},
-        {"right_speed_m_s", driveDTO.right_speed_m_s},
-        {"total_distance_m", driveDTO.total_distance_m},
+        {"type", "drive"},
+        {
+            "data", {
+                {"mode", driveDTO.drive_mode},
+                {"left_encoder_count", driveDTO.left_encoder_count},
+                {"right_encoder_count", driveDTO.right_encoder_count},
+                {"stm32_timestamp_ms", driveDTO.stm32_timestamp_ms},
+                {"left_speed_m_s", driveDTO.left_speed_m_s},
+                {"right_speed_m_s", driveDTO.right_speed_m_s},
+                {"total_distance_m", driveDTO.total_distance_m}
+            }
+        }
     }.dump();
 
     queue_push_message(std::move(drive_status_message_));
@@ -142,6 +167,78 @@ void websocket_client::enqueue_drive_message() {
 
 // [LiDAR]
 void websocket_client::enqueue_lidar_message() {
+    const LidarDTO lidarDTO = status_.to_lidar_dto();
+    if (!lidarDTO.scan) {
+        return;
+    }
+
+    const auto &scan = *lidarDTO.scan;
+    lidar_status_message_ = nlohmann::json{
+        {"type", "lidar_scan"},
+        {
+            "data", {
+                {"device_id", lidarDTO.device_id},
+                {"data_type", lidarDTO.data_type},
+                {"lidar_connected", lidarDTO.lidar_connected},
+                {"lidar_status", lidarDTO.lidar_status},
+                {
+                    "stamp", {
+                        {"sec", scan.header.stamp.sec},
+                        {"nanosec", scan.header.stamp.nanosec}
+                    }
+                },
+                {"angle_min", scan.angle_min},
+                {"angle_max", scan.angle_max},
+                {"angle_increment", scan.angle_increment},
+                {"time_increment", scan.time_increment},
+                {"scan_time", scan.scan_time},
+                {"range_min", scan.range_min},
+                {"range_max", scan.range_max},
+                {"ranges", scan.ranges},
+                {"intensities", scan.intensities}
+            }
+        }
+    }.dump();
+
+    queue_push_message(std::move(lidar_status_message_));
+}
+
+// [IMU]
+void websocket_client::enqueue_imu_message() {
+    const auto imu = status_.to_imu_dto();
+    if (!imu) {
+        return;
+    }
+
+    queue_push_message(nlohmann::json{
+        {"type", "imu"},
+        {
+            "data", {
+                {"device_id", imu->device_id},
+                {"data_type", imu->data_type},
+                {
+                    "stamp", {
+                        {"sec", imu->stamp.sec},
+                        {"nanosec", imu->stamp.nanosec}
+                    }
+                },
+                {
+                    "angular_velocity", {
+                        {"x", imu->angular_velocity.x},
+                        {"y", imu->angular_velocity.y},
+                        {"z", imu->angular_velocity.z}
+                    }
+                },
+                {
+                    "linear_acceleration", {
+                        {"x", imu->linear_acceleration.x},
+                        {"y", imu->linear_acceleration.y},
+                        {"z", imu->linear_acceleration.z}
+                    }
+                }
+            }
+        }
+    }.dump());
 }
 
 // [Send]

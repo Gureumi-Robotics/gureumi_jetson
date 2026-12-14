@@ -7,47 +7,18 @@
 #include <atomic>
 #include <chrono>
 #include <mutex>
+#include <optional>
 #include <string>
-#include <sensor_msgs/msg/detail/imu__builder.hpp>
+#include <sensor_msgs/msg/imu.hpp>
 #include <std_msgs/msg/int32.hpp>
 #include <sllidar_ros2/msg/lidar_health.hpp>
 
-struct DeviceDTO {
-    int jetson_status;
-    int stm32_status;
-    // 1초 전달 데이터 수신 확인
-    bool lidar_connected;
-    // 라이다 건강 상태 | 정상(0), 경고(1), 오류(2)
-    int lidar_status;
-    int lidar_error_code;
-    // camera 연결 여부
-    bool camera_connected;
-    // camera 온도 조회 상태
-    int camera_temperature_status;
-};
-
-struct DriveDTO {
-    // 좌우 바퀴 엔코더 카운트
-    std::string drive_mode;
-    std::uint16_t left_encoder_count;
-    std::uint16_t right_encoder_count;
-    std::uint32_t stm32_timestamp_ms;
-    double left_speed_m_s;
-    double right_speed_m_s;
-    double total_distance_m;
-};
-
-struct ImuData {
-    sensor_msgs::msg::Imu raw_imu; // 원본
-    sensor_msgs::msg::Imu corrected_imu; // 추후 =  캘리브레이션 보정후 데이터
-};
-
-struct EkfWheelInput {
-    double linear_x_m_s = 0.0; // 전후 이동 속도
-    std::int64_t received_ns = 0; // 수신 시각
-    std::uint64_t sequence = 0; // 데이터 갱신 번호
-};
-
+#include "device/device_dto.h"
+#include "drive/drive_dto.h"
+#include "drive/ekf_wheel_input.h"
+#include "sensor/lidar/lidar_dto.h"
+#include "sensor/camera/imu_dto.h"
+#include "sensor/camera/imu_data.h"
 
 class robot_state {
 public:
@@ -57,6 +28,11 @@ public:
     // [DriveDTO]
     DriveDTO to_drive_dto() const;
 
+    // [LidarDTO]
+    LidarDTO to_lidar_dto() const;
+
+    // [IMU] 첫 측정값 수신 전에는 빈 결과를 반환한다.
+    std::optional<ImuDTO> to_imu_dto() const;
 
     std::string get_mode() const;
 
@@ -68,6 +44,7 @@ public:
         std::uint16_t right_encoder_count,
         std::uint32_t stm32_timestamp_ms
     );
+
     void add_distance_m(double distance);
 
     void set_total_distance_m(double distance);
@@ -89,6 +66,9 @@ public:
 
     // [Lidar] - lidar_status
     void update_lidar_health(const sllidar_ros2::msg::LidarHealth &msg);
+
+    // 라이다 측정 데이터 갱신
+    void update_lidar_scan(sensor_msgs::msg::LaserScan::ConstSharedPtr scan);
 
     // [Camera] camera-status update
     void update_camera_state(bool camera_connected);
@@ -125,6 +105,9 @@ private:
     std::atomic<bool> lidar_connected_ = false;
     std::atomic<int> lidar_status_ = -1;
     std::atomic<int> lidar_error_code_ = -1;
+    // [Lidar] 원본 측정 데이터 저장 및 동시 접근 보호
+    mutable std::mutex lidar_scan_mutex_;
+    sensor_msgs::msg::LaserScan::ConstSharedPtr lidar_scan_;
     // [Camera]
     std::atomic<bool> camera_connected_ = false;
     std::atomic<int> camera_temperature_status_ = 3;
@@ -133,6 +116,7 @@ private:
     // imu
     mutable std::mutex imu_mutex_;
     ImuData imu_data_;
+    bool imu_received_ = false;
 
     // [STM32]
     // stm32

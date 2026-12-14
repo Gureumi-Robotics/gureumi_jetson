@@ -7,6 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(builtin_interfaces REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
@@ -46,6 +47,12 @@ add_executable(robot_node src/robot_node.cpp
         src/http/http_client.cpp
         include/http/http_client.h
         include/robot_state.h
+        include/device/device_dto.h
+        include/drive/drive_dto.h
+        include/drive/ekf_wheel_input.h
+        include/sensor/lidar/lidar_dto.h
+        include/sensor/camera/imu_dto.h
+        include/sensor/camera/imu_data.h
         src/robot_state.cpp
         src/utils/imu_processor.cpp
         include/utils/imu_processor.h
@@ -53,6 +60,7 @@ add_executable(robot_node src/robot_node.cpp
 ament_target_dependencies(
         robot_node
         rclcpp
+        builtin_interfaces
         sensor_msgs
         geometry_msgs
         std_msgs

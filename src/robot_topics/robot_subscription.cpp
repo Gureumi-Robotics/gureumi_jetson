@@ -11,9 +11,10 @@ robot_subscription::robot_subscription(
     scan_subscription_ = node.create_subscription<sensor_msgs::msg::LaserScan>(
         "/scan",
         rclcpp::SensorDataQoS(),
-        [this, logger = node.get_logger()](const sensor_msgs::msg::LaserScan &scan) {
+        [this, &robot_state, logger = node.get_logger()](const sensor_msgs::msg::LaserScan::ConstSharedPtr &scan) {
             lidar_received_ = true;
-            RCLCPP_INFO_ONCE(logger, "/scan 첫 수신, 거리 항목 %zu개", scan.ranges.size());
+            RCLCPP_INFO_ONCE(logger, "/scan 첫 수신, 거리 항목 %zu개", scan->ranges.size());
+            robot_state.update_lidar_scan(std::move(scan));
         }
     );
     lidar_health_subscription_ = node.create_subscription<sllidar_ros2::msg::LidarHealth>(

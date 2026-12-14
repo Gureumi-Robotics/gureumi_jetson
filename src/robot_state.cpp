@@ -32,6 +32,37 @@ DriveDTO robot_state::to_drive_dto() const {
     return driveDTO;
 }
 
+// [LiDAR]
+LidarDTO robot_state::to_lidar_dto() const {
+    LidarDTO dto{};
+    dto.data_type = "scan";
+    dto.device_id = "lidar_01";
+    dto.lidar_connected = lidar_connected_;
+    dto.lidar_status = lidar_status_;
+    {
+        std::lock_guard lock(lidar_scan_mutex_);
+        dto.scan = lidar_scan_;
+    }
+    return dto;
+}
+
+// [IMU] 서버에는 보정 전 측정값만 전달한다.
+std::optional<ImuDTO> robot_state::to_imu_dto() const {
+    std::lock_guard lock(imu_mutex_);
+    if (!imu_received_) {
+        return std::nullopt;
+    }
+
+    const auto &raw = imu_data_.raw_imu;
+    ImuDTO dto;
+    dto.data_type = "imu";
+    dto.device_id = "depth_camera_01";
+    dto.stamp = raw.header.stamp;
+    dto.angular_velocity = raw.angular_velocity;
+    dto.linear_acceleration = raw.linear_acceleration;
+    return dto;
+}
+
 std::string robot_state::get_mode() const {
     return drive_mode_;
 }
@@ -102,6 +133,12 @@ void robot_state::update_lidar_health(const sllidar_ros2::msg::LidarHealth &heal
     lidar_error_code_ = health_msg.error_code;
 }
 
+// 최신 라이다 측정 메시지 저장
+void robot_state::update_lidar_scan(sensor_msgs::msg::LaserScan::ConstSharedPtr scan) {
+    std::lock_guard lock(lidar_scan_mutex_);
+    lidar_scan_ = std::move(scan);
+}
+
 // [Camera] - connected
 void robot_state::update_camera_state(const bool camera_connected) {
     camera_connected_ = camera_connected;
@@ -116,6 +153,7 @@ void robot_state::update_imu_data(const sensor_msgs::msg::Imu &imu) {
     std::lock_guard lock(imu_mutex_);
     // 원본 저장
     imu_data_.raw_imu = imu;
+    imu_received_ = true;
 
     // 보정후 저장
     imu_data_.corrected_imu = imu_processor::correct_gyro_y(imu, is_moving_.load());
