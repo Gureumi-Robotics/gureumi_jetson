@@ -92,6 +92,11 @@ int main(int argc, char **argv) {
                 state.record_stm32_heartbeat();
                 return;
             }
+            // 초음파 거리 수신 및 로그 출력
+            if (line.starts_with("ultrasonic,")) {
+                RCLCPP_INFO(node->get_logger(), "%s", line.c_str());
+                return;
+            }
             try {
                 encoder_math.calculate_wheel_motion(line, client, state);
             } catch (const std::exception &e) {

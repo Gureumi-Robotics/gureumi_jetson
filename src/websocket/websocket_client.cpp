@@ -61,7 +61,7 @@ void websocket_client::read_server_data(
                 }
                 if (receivedType == "mode_command") {
                     const auto mode = data.value("mode", nlohmann::json{});
-                    if ((mode == "manual" || mode == "auto") && status_.get_mode() != mode) {
+                    if ((mode == "manual" || mode == "auto") && status_.get_mode() != mode.get<std::string>()) {
                         status_.set_mode(mode);
                         currentType_ = ServerMessageType::ModeCommand;
                     }
