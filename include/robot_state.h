@@ -19,6 +19,7 @@
 #include "sensor/lidar/lidar_dto.h"
 #include "sensor/camera/imu_dto.h"
 #include "sensor/camera/imu_data.h"
+#include "sensor/camera/lrm_dto.h"
 
 class robot_state {
 public:
@@ -30,6 +31,8 @@ public:
 
     // [LidarDTO]
     LidarDTO to_lidar_dto() const;
+    // [LrmDTO]
+    LrmDTO to_lrm_dto() const;
 
     // [IMU] 첫 측정값 수신 전에는 빈 결과를 반환한다.
     std::optional<ImuDTO> to_imu_dto() const;
@@ -75,6 +78,9 @@ public:
 
     void update_diagnostic_status(int temperature_status);
 
+    // [Camera] - LRM
+    void update_lrm_distance(int lrm_distance_mm);
+
     // [IMU]
     void update_imu_data(const sensor_msgs::msg::Imu &imu);
 
@@ -111,6 +117,7 @@ private:
     // [Camera]
     std::atomic<bool> camera_connected_ = false;
     std::atomic<int> camera_temperature_status_ = 3;
+    std::atomic<int> lrm_distance_mm_ = 0;
 
     // [IMU]
     // imu

@@ -56,6 +56,7 @@ add_executable(robot_node src/robot_node.cpp
         src/robot_state.cpp
         src/utils/imu_processor.cpp
         include/utils/imu_processor.h
+        include/sensor/camera/lrm_dto.h
 )
 ament_target_dependencies(
         robot_node

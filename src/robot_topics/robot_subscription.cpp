@@ -45,6 +45,14 @@ robot_subscription::robot_subscription(
         }
     );
 
+    lrm_distance_subscription_ = node.create_subscription<std_msgs::msg::Int32>(
+        "/camera/lrm/obstacle_distance",
+        rclcpp::SensorDataQoS(),
+        [&robot_state](const std_msgs::msg::Int32 &lrm_distance) {
+            robot_state.update_lrm_distance(lrm_distance.data);
+        }
+    );
+
 
     lidar_timer_ = node.create_wall_timer(
         std::chrono::seconds(1),

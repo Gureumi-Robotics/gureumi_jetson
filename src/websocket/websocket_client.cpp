@@ -34,7 +34,7 @@ void websocket_client::open(
 
 // [Receive]
 void websocket_client::read_server_data(
-    const MessageHandler& on_message
+    const MessageHandler &on_message
 ) {
     ws_.async_read(
         receive_buffer_,
@@ -114,6 +114,8 @@ void websocket_client::schedule_imu_send() {
         }
         if (ws_.is_open()) {
             enqueue_imu_message();
+            // TODO: 추후 분리하기
+            enqueue_lrm_message();
             write_message();
         }
         schedule_imu_send();
@@ -201,6 +203,22 @@ void websocket_client::enqueue_lidar_message() {
     }.dump();
 
     queue_push_message(std::move(lidar_status_message_));
+}
+
+// [LRM(camera)]
+void websocket_client::enqueue_lrm_message() {
+    const LrmDTO lrmDTO = status_.to_lrm_dto();
+    lrm_status_message_ = nlohmann::json{
+        {"type", "lrm"},
+        {
+            "data", {
+                {"device_id", lrmDTO.device_id},
+                {"data_type", lrmDTO.data_type},
+                {"distance_mm", lrmDTO.lrm_distance_mm_}
+            }
+        }
+    }.dump();
+    queue_push_message(std::move(lrm_status_message_));
 }
 
 // [IMU]

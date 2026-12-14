@@ -35,10 +35,12 @@ private:
     // [IMU] - imu_sub
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_subscription_;
     // [DEPTH-CAMERA]
-    // camera - /camera/device_status - sub
+    // [camera] - /camera/device_status - sub - 상태용
     rclcpp::Subscription<orbbec_camera_msgs::msg::DeviceStatus>::SharedPtr camera_status_subscription_;
-    // camera - /diagnostics - sub
+    // [camera] - /diagnostics - sub - 온도용
     rclcpp::Subscription<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr diagnostic_status_subscription_;
+    // [camera] - /camera/lrm/obstacle_distance - LRM
+    rclcpp::Subscription<std_msgs::msg::Int32>::SharedPtr lrm_distance_subscription_;
 };
 
 

@@ -3,6 +3,8 @@
 //
 
 #include "../include/robot_state.h"
+
+#include "../include/sensor/camera/lrm_dto.h"
 #include "../include/utils/encoder_math.h"
 #include "../include/utils/imu_processor.h"
 
@@ -43,6 +45,15 @@ LidarDTO robot_state::to_lidar_dto() const {
         std::lock_guard lock(lidar_scan_mutex_);
         dto.scan = lidar_scan_;
     }
+    return dto;
+}
+
+// [LRM]
+LrmDTO robot_state::to_lrm_dto() const {
+    LrmDTO dto{};
+    dto.data_type = "lrm";
+    dto.device_id = "depth_camera_01";
+    dto.lrm_distance_mm_ = lrm_distance_mm_;
     return dto;
 }
 
@@ -146,6 +157,10 @@ void robot_state::update_camera_state(const bool camera_connected) {
 
 void robot_state::update_diagnostic_status(const int temperature_status) {
     camera_temperature_status_ = temperature_status;
+}
+
+void robot_state::update_lrm_distance(const int lrm_distance) {
+    lrm_distance_mm_ = lrm_distance;
 }
 
 // [IMU]

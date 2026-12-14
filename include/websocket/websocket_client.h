@@ -35,7 +35,7 @@ public:
     // [Receive]
     using MessageHandler = std::function<void(ServerMessageType type, const nlohmann::json &json)>;
 
-    void read_server_data(const MessageHandler& on_message);
+    void read_server_data(const MessageHandler &on_message);
 
 private:
     // [Timer]
@@ -43,6 +43,7 @@ private:
     void schedule_status_send();
 
     void schedule_lidar_send();
+
     void schedule_imu_send();
 
     // [Device]
@@ -55,6 +56,9 @@ private:
 
     // [LiDAR]
     void enqueue_lidar_message();
+
+    // [LRM(camera)]
+    void enqueue_lrm_message();
 
     // [IMU]
     void enqueue_imu_message();
@@ -86,6 +90,7 @@ private:
     std::string device_status_message_;
     std::string drive_status_message_;
     std::string lidar_status_message_;
+    std::string lrm_status_message_;
 
     // [Send] - Queue
     std::queue<std::string> send_queue_;
